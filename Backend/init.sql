@@ -8,10 +8,3 @@ CREATE TABLE IF NOT EXISTS items (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-
--- Insert sample tasks
-INSERT INTO items (name, status, priority)
-VALUES
-    ('Verify Nginx load balancing across 3 replicas', 'done', 'high'),
-    ('Configure Redis distributed rate limiting', 'in_progress', 'high'),
-    ('Review PostgreSQL connection pool sizing', 'todo', 'medium');
