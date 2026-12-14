@@ -1,38 +1,55 @@
-# Full-Stack Docker App
+# Scaled Full-Stack Task & Ops Tracker
 
-A containerized three-tier web application built with **Nginx**, **Node.js (Express)**, and **PostgreSQL**, orchestrated with **Docker Compose** using isolated networks, service healthchecks, and persistent storage.
+A production-style, horizontally scalable containerized web application built with **Nginx**, **Node.js (Express)**, **Redis**, and **PostgreSQL**, orchestrated with **Docker Compose**.
+
+Designed to demonstrate real-world distributed backend patterns: dynamic reverse-proxy load balancing across scaled Node.js containers, shared Redis rate limiting and versioned read-through caching, network isolation, graceful `SIGTERM` shutdown, and automated CI.
 
 ---
 
 ## Architecture
 
-The stack separates public-facing traffic from database access across two Docker bridge networks:
-
 ```text
 Browser
-  |
-  +---> frontend (Nginx :80)       [frontend-net]
-  |
-  +---> backend (Node.js :3001)    [frontend-net, backend-net]
-          |
-          +---> db (PostgreSQL :5432, internal only)  [backend-net]
-                  |
-                  +---> volume: postgres-data
+  |  HTTP :80
+  v
+Nginx (frontend)                      [frontend-net]
+  |-- "/"       --> Frontend/index.html (static, zero Node.js load)
+  |-- "/api/*"  --> Docker DNS (127.0.0.11, TTL 5s)
+                      |
+                      +--> backend-1 | backend-2 | backend-3 (:3001 internal)
+                             [frontend-net, backend-net]
+                                |
+    +---------------------------+---------------------------+
+    |                                                       |
+    v                                                       v
+Redis :6379                                          PostgreSQL :5432
+(shared rate-limit + versioned cache)                (durable storage)
+[backend-net (internal: true)]                       [backend-net (internal: true)]
 ```
 
-* **Network isolation:** `frontend` cannot reach `db` directly; only `backend` bridges `frontend-net` and `backend-net`.
-* **Startup ordering:** `backend` waits for `db` to pass its `pg_isready` healthcheck (`condition: service_healthy`) and includes startup connection retries.
-* **Persistence & seeding:** Database data persists in the `postgres-data` named volume, and [Backend/init.sql](Backend/init.sql) creates and seeds the `items` table on first initialization.
+### Engineering Highlights
+
+* **Dynamic Nginx Load Balancing (`nginx/default.conf`)**: Uses Docker's embedded DNS (`resolver 127.0.0.11 valid=5s ipv6=off`) with variable-based `proxy_pass` so `docker compose up --scale backend=3` distributes `/api/*` traffic across all running replicas without stale startup DNS caching.
+* **Shared State via Redis (`Backend/src/redis.js`)**:
+  * **Distributed Rate Limiting**: Uses `rate-limit-redis` so all Node.js replicas enforce one shared quota per client IP (requires `trust proxy` + `X-Forwarded-For` from Nginx).
+  * **Versioned Read-Through Caching**: `GET /api/items` caches query results (`X-Cache: HIT` / `MISS`) and invalidates all filtered views in $O(1)$ time via `INCR items:version` on writes (`POST`, `PATCH`, `DELETE`), avoiding blocking `KEYS *` scans.
+* **Zero-Downtime Lifecycle (`Backend/Dockerfile`, `Backend/server.js`)**: Runs `node server.js` directly as PID 1 (with `init: true` in Compose) so `SIGTERM` triggers clean HTTP, Redis, and PostgreSQL shutdowns. `/api/health` returns `503` when PostgreSQL is unreachable.
+* **Security & Network Isolation**:
+  * Only Nginx exposes host port `80`; `backend`, `redis`, and `db` have no published host ports.
+  * `backend-net` is marked `internal: true` so `db` and `redis` cannot initiate outbound internet connections.
+  * Non-root `USER nodejs`, `no-new-privileges:true`, `helmet()`, `16kb` JSON body limit, parameterized SQL queries, and restricted `CORS_ORIGIN`.
+* **Live Telemetry UI (`Frontend/index.html`)**: Displays the active `X-Instance-Id` container hostname, `X-Cache` status, and DB/Redis health on every request.
 
 ---
 
-## Services & Port Mappings
+## Services & Network Isolation
 
 | Service | Host Port | Container Port | Network(s) | Description |
 | --- | --- | --- | --- | --- |
-| `frontend` | `80` | `80` | `frontend-net` | Nginx serving static files from `./Frontend` |
-| `backend` | `3001` | `3001` | `frontend-net`, `backend-net` | Node.js / Express REST API |
-| `db` | - | `5432` | `backend-net` | PostgreSQL 15 Alpine database (internal only) |
+| `frontend` | `80` | `80` | `frontend-net` | Nginx `1.27-alpine` reverse proxy, edge rate limiter, static UI |
+| `backend` | - | `3001` | `frontend-net`, `backend-net` | Stateless Node.js 20 REST API (horizontally scalable) |
+| `redis` | - | `6379` | `backend-net` | Redis `8-alpine` shared cache and rate-limit store |
+| `db` | - | `5432` | `backend-net` | PostgreSQL `15-alpine` with persistent volume `postgres-data` |
 
 ---
 
@@ -44,8 +61,6 @@ Browser
 
 ### 1. Configure Environment Variables
 
-Create your local `.env` file from the provided template (`.env` is gitignored):
-
 ```bash
 cp .env.example .env
 ```
@@ -56,34 +71,57 @@ On Windows PowerShell:
 Copy-Item .env.example .env
 ```
 
-Update the values in `.env` if needed before starting the containers.
-
-### 2. Build and Start the Stack
+### 2. Build and Start (3 Backend Replicas by Default)
 
 ```bash
-docker compose up --build
+docker compose up -d --build
 ```
 
-Or use the hardened Compose configuration (pinned Alpine images, internal DB network, resource limits, and log rotation):
+Scale to a different replica count at any time:
 
 ```bash
-docker compose -f docker-compose-optimised.yml up --build
+docker compose up -d --scale backend=5
 ```
 
-### 3. Access the Application
+Open **http://localhost** in your browser.
 
-* **Frontend:** http://localhost
-* **Backend Health Check:** http://localhost:3001/app/health
+---
 
-### Useful Commands
+## Verifying Load Balancing, Caching, and Failover
+
+### Check replica distribution and shared Redis rate limiting
 
 ```bash
-# Stop containers
-docker compose down
-
-# Stop containers and remove the PostgreSQL volume (resets database and re-runs init.sql)
-docker compose down -v
+for i in $(seq 1 6); do
+  curl -sI http://localhost/api/health | grep -iE "x-instance-id|ratelimit-remaining"
+done
 ```
+
+### Check Redis cache `MISS` -> `HIT` across different replicas
+
+```bash
+curl -sI http://localhost/api/items | grep -iE "x-cache|x-instance-id"
+curl -sI http://localhost/api/items | grep -iE "x-cache|x-instance-id"
+```
+
+### Test container failover
+
+```bash
+docker stop docker_project-backend-2
+curl -i http://localhost/api/health
+```
+
+---
+
+## Running Backend Tests
+
+```bash
+cd Backend
+npm ci
+npm test
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `npm test`, `npm audit --omit=dev --audit-level=high`, `docker compose config -q`, and `docker compose build backend` on every push and pull request.
 
 ---
 
@@ -91,31 +129,11 @@ docker compose down -v
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/app/health` | API and database health check (also aliased at `/api/health`) |
-| `GET` | `/api/items` | List all items ordered newest first |
-| `POST` | `/api/items` | Create a new item (`{ "name": "Example" }`) |
-| `DELETE` | `/api/items/:id` | Delete an item by ID |
-
----
-
-## Environment Variables
-
-Defined in `.env` (see [.env.example](.env.example)):
-
-### Backend
-
-| Variable | Example / Default | Description |
-| --- | --- | --- |
-| `PORT` | `3001` | Port the Express server listens on |
-| `DATABASE_URL` | `postgresql://<user>:<password>@db:5432/<db>` | PostgreSQL connection string |
-
-### Database
-
-| Variable | Example | Description |
-| --- | --- | --- |
-| `POSTGRES_USER` | `your_db_user` | PostgreSQL superuser name |
-| `POSTGRES_PASSWORD` | `your_db_password` | PostgreSQL password |
-| `POSTGRES_DB` | `your_db_name` | Default database created on startup |
+| `GET` | `/api/health` | Dependency-aware health check (`200` when DB connected, `503` when degraded) |
+| `GET` | `/api/items` | List tasks (`?status=`, `?priority=`, `?q=`, `?limit=`, `?offset=`) with Redis caching |
+| `POST` | `/api/items` | Create a task (`{ "name": "...", "priority": "low\|medium\|high", "status": "todo\|in_progress\|done" }`) |
+| `PATCH` | `/api/items/:id` | Partially update `name`, `status`, or `priority` |
+| `DELETE` | `/api/items/:id` | Delete a task by ID (`400` on invalid ID, `404` if not found) |
 
 ---
 
@@ -123,75 +141,31 @@ Defined in `.env` (see [.env.example](.env.example)):
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── Backend/
+│   ├── src/
+│   │   ├── routes/
+│   │   │   └── items.js
+│   │   ├── app.js
+│   │   ├── config.js
+│   │   ├── db.js
+│   │   └── redis.js
+│   ├── tests/
+│   │   └── items.test.js
 │   ├── .dockerignore
 │   ├── Dockerfile
 │   ├── init.sql
 │   ├── package.json
+│   ├── package-lock.json
 │   └── server.js
 ├── Frontend/
 │   └── index.html
-├── project-2/
-│   ├── go-app/
-│   │   ├── .dockerignore
-│   │   ├── Dockerfile
-│   │   ├── Dockerfile-optimized
-│   │   └── main.go
-│   └── node-app/
-│       ├── .dockerignore
-│       ├── Dockerfile
-│       ├── package.json
-│       ├── tsconfig.json
-│       └── src/
-│           └── server.ts
+├── nginx/
+│   └── default.conf
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
-├── docker-compose-optimised.yml
 └── README.md
-```
-
----
-
-## Multi-Stage Build Examples (`project-2/`)
-
-* **Go HTTP Service (`project-2/go-app`):** Compiles a static Go binary (`CGO_ENABLED=0`) in the builder stage and runs as a non-root user on `alpine:3.21` (`port 8080`).
-  ```bash
-  docker build -f ./project-2/go-app/Dockerfile-optimized -t my-goapp ./project-2/go-app
-  docker run -d -p 8080:8080 my-goapp
-  ```
-* **Node.js + TypeScript Service (`project-2/node-app`):** Compiles TypeScript in the builder stage and runs production-only dependencies as `USER node` on `node:20-alpine` (`port 3000`).
-  ```bash
-  docker build -t my-nodeapp ./project-2/node-app
-  docker run -d -p 3000:3000 my-nodeapp
-  ```
-
----
-
-## Docker Hub Images
-
-Pre-built images are published to Docker Hub under **`amrsheqwara/docker-project`**.
-
-### Available Tags
-
-| Image Tag | Service | Exposed Port | Description |
-| --- | --- | --- | --- |
-| `amrsheqwara/docker-project:backend-v1` | Full-Stack Backend | `3001` | Node.js / Express REST API (non-root `nodejs` user) |
-| `amrsheqwara/docker-project:goapp-v1` | Go HTTP Service | `8080` | Multi-stage static Go binary on `alpine:3.21` |
-| `amrsheqwara/docker-project:nodeapp-v1` | Node.js + TypeScript | `3000` | Multi-stage compiled TypeScript API on `node:20-alpine` |
-
-### Pull and Run
-
-```bash
-# Go service
-docker pull amrsheqwara/docker-project:goapp-v1
-docker run -d -p 8080:8080 amrsheqwara/docker-project:goapp-v1
-
-# Node.js + TypeScript service
-docker pull amrsheqwara/docker-project:nodeapp-v1
-docker run -d -p 3000:3000 amrsheqwara/docker-project:nodeapp-v1
-
-# Full-stack backend (requires PostgreSQL DATABASE_URL)
-docker pull amrsheqwara/docker-project:backend-v1
-docker run -d -p 3001:3001 -e DATABASE_URL="postgresql://<user>:<password>@<host>:5432/<db>" amrsheqwara/docker-project:backend-v1
 ```

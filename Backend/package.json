@@ -3,13 +3,21 @@
     "description": "Backend for fullstack Docker sample application",
     "main": "server.js",
     "scripts": {
-        "start": "node server.js"
+        "start": "node server.js",
+        "check": "node --check server.js && node --check src/app.js && node --check src/config.js && node --check src/db.js && node --check src/redis.js && node --check src/routes/items.js",
+        "test": "node --test tests/*.test.js"
     },
     "dependencies": {
         "cors": "^2.8.5",
         "express": "^4.17.2",
         "express-rate-limit": "^7.1.5",
-        "pg": "^8.11.3"
+        "helmet": "^8.0.0",
+        "pg": "^8.11.3",
+        "rate-limit-redis": "^4.2.0",
+        "redis": "^4.7.0"
+    },
+    "devDependencies": {
+        "supertest": "^7.0.0"
     },
     "engines": {
         "node": ">=18.0.0"

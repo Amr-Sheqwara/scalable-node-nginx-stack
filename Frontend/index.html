@@ -4,24 +4,24 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Full-Stack Docker App</title>
+    <title>Task & Ops Tracker - Scaled Docker Stack</title>
     <style>
         :root {
-            --bg-start: #1e295b;
-            --bg-mid: #3a4cb8;
-            --bg-end: #6d3fa0;
-            --surface: rgba(255, 255, 255, 0.96);
-            --surface-subtle: #f5f7fb;
-            --surface-hover: #eef2fa;
+            --bg-start: #111827;
+            --bg-mid: #1e293b;
+            --bg-end: #312e81;
+            --surface: rgba(255, 255, 255, 0.97);
+            --surface-subtle: #f8fafc;
+            --surface-hover: #f1f5f9;
             --border: #e2e8f0;
-            --border-focus: #4f67e8;
-            --text-primary: #151b2c;
-            --text-secondary: #5a657d;
-            --text-muted: #8892a6;
+            --border-focus: #4f46e5;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
 
-            --accent: #4f67e8;
-            --accent-hover: #3f55d4;
-            --accent-soft: rgba(79, 103, 232, 0.12);
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --accent-soft: rgba(79, 70, 229, 0.12);
 
             --ok-bg: #ecfdf3;
             --ok-border: #bbf7d0;
@@ -41,27 +41,18 @@
             --radius-lg: 20px;
             --radius-md: 12px;
             --radius-sm: 8px;
-            --shadow-card: 0 24px 60px rgba(13, 18, 45, 0.32), 0 4px 16px rgba(13, 18, 45, 0.14);
+            --shadow-card: 0 24px 60px rgba(2, 6, 23, 0.45), 0 4px 16px rgba(2, 6, 23, 0.2);
         }
 
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-        }
-
-        html,
-        body {
-            margin: 0;
-            min-height: 100%;
-        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { margin: 0; min-height: 100%; }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
             color: var(--text-primary);
             background:
-                radial-gradient(circle at 15% 20%, rgba(114, 152, 255, 0.32) 0%, transparent 45%),
-                radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.28) 0%, transparent 48%),
+                radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.25) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.16) 0%, transparent 48%),
                 linear-gradient(135deg, var(--bg-start) 0%, var(--bg-mid) 50%, var(--bg-end) 100%);
             display: grid;
             place-items: center;
@@ -69,50 +60,19 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        .shell {
-            width: 100%;
-            max-width: 560px;
-        }
+        .shell { width: 100%; max-width: 720px; }
 
         .app-header {
             text-align: center;
-            margin-bottom: 24px;
-            color: #ffffff;
-        }
-
-        .brand-row {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            margin-bottom: 8px;
-        }
-
-        .brand-icon {
-            width: 42px;
-            height: 42px;
-            padding: 8px;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.24);
-            backdrop-filter: blur(8px);
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-
-        .brand-icon svg {
-            width: 24px;
-            height: 24px;
+            margin-bottom: 20px;
             color: #ffffff;
         }
 
         .app-header h1 {
-            margin: 0;
-            font-size: clamp(1.55rem, 3.5vw, 2rem);
+            margin: 0 0 8px;
+            font-size: clamp(1.5rem, 3.5vw, 1.95rem);
             font-weight: 750;
             letter-spacing: -0.025em;
-            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
         }
 
         .stack-pills {
@@ -123,14 +83,14 @@
             justify-content: center;
             font-size: 0.78rem;
             font-weight: 500;
-            color: rgba(255, 255, 255, 0.84);
+            color: rgba(255, 255, 255, 0.88);
         }
 
         .stack-pill {
             padding: 3px 10px;
             border-radius: 999px;
             background: rgba(255, 255, 255, 0.12);
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.2);
         }
 
         .card {
@@ -138,26 +98,24 @@
             border: 1px solid rgba(255, 255, 255, 0.65);
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow-card);
-            padding: 24px;
+            padding: 22px;
             display: flex;
             flex-direction: column;
-            gap: 18px;
+            gap: 16px;
         }
 
-        /* Status Banner */
         .status-banner {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 11px 14px;
+            padding: 10px 14px;
             border-radius: var(--radius-md);
             border: 1px solid var(--warn-border);
             background: var(--warn-bg);
             color: var(--warn-text);
-            font-size: 0.9rem;
+            font-size: 0.86rem;
             font-weight: 550;
-            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
         }
 
         .status-banner[data-state="online"] {
@@ -172,175 +130,98 @@
             color: var(--err-text);
         }
 
-        .status-left {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 0;
-        }
-
-        .status-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: var(--warn-dot);
-            flex-shrink: 0;
-            position: relative;
-        }
-
-        .status-banner[data-state="online"] .status-dot {
-            background: var(--ok-dot);
-        }
-
-        .status-banner[data-state="offline"] .status-dot {
-            background: var(--err-dot);
-        }
-
-        .status-banner[data-state="online"] .status-dot::after,
-        .status-banner[data-state="checking"] .status-dot::after {
-            content: "";
-            position: absolute;
-            inset: -4px;
-            border-radius: 50%;
-            background: currentColor;
-            opacity: 0.2;
-            animation: pulse 1.8s ease-out infinite;
-        }
-
-        @keyframes pulse {
-            0% {
-                transform: scale(0.8);
-                opacity: 0.35;
-            }
-
-            70% {
-                transform: scale(1.6);
-                opacity: 0;
-            }
-
-            100% {
-                transform: scale(1.6);
-                opacity: 0;
-            }
-        }
-
-        .status-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
+        .status-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn-dot); flex-shrink: 0; }
+        .status-banner[data-state="online"] .status-dot { background: var(--ok-dot); }
+        .status-banner[data-state="offline"] .status-dot { background: var(--err-dot); }
 
         .btn-ghost {
             appearance: none;
             border: 1px solid currentColor;
-            background: rgba(255, 255, 255, 0.55);
+            background: rgba(255, 255, 255, 0.6);
             color: inherit;
             font: inherit;
             font-size: 0.78rem;
             font-weight: 600;
-            padding: 5px 10px;
+            padding: 4px 10px;
             border-radius: var(--radius-sm);
             cursor: pointer;
-            flex-shrink: 0;
-            transition: background-color 0.15s ease, transform 0.1s ease;
         }
 
-        .btn-ghost:hover {
-            background: rgba(255, 255, 255, 0.9);
-        }
-
-        .btn-ghost:active {
-            transform: translateY(1px);
-        }
-
-        /* Form */
         .item-form {
-            display: flex;
+            display: grid;
+            grid-template-columns: 1fr auto auto;
             gap: 10px;
         }
 
-        .sr-only {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            margin: -1px;
-            overflow: hidden;
-            clip: rect(0, 0, 0, 0);
-            white-space: nowrap;
-            border: 0;
-        }
-
-        .item-input {
-            flex: 1;
-            min-width: 0;
-            height: 44px;
-            padding: 0 14px;
+        .item-input, .select-input, .search-input {
+            height: 42px;
+            padding: 0 12px;
             border-radius: var(--radius-md);
             border: 1.5px solid var(--border);
             background: #ffffff;
             color: var(--text-primary);
             font: inherit;
-            font-size: 0.95rem;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            font-size: 0.92rem;
         }
 
-        .item-input::placeholder {
-            color: var(--text-muted);
-        }
-
-        .item-input:focus {
+        .item-input:focus, .select-input:focus, .search-input:focus {
             outline: none;
             border-color: var(--border-focus);
-            box-shadow: 0 0 0 3.5px var(--accent-soft);
+            box-shadow: 0 0 0 3px var(--accent-soft);
         }
 
         .btn-primary {
             appearance: none;
-            height: 44px;
-            padding: 0 18px;
+            height: 42px;
+            padding: 0 16px;
             border: none;
             border-radius: var(--radius-md);
-            background: linear-gradient(135deg, #5670f5 0%, #4459d1 100%);
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
             color: #ffffff;
             font: inherit;
-            font-size: 0.92rem;
+            font-size: 0.9rem;
             font-weight: 600;
             cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
             white-space: nowrap;
-            box-shadow: 0 4px 12px rgba(79, 103, 232, 0.28);
-            transition: filter 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
         }
 
-        .btn-primary:hover:not(:disabled) {
-            filter: brightness(1.06);
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .form-feedback { margin: -8px 0 0; font-size: 0.82rem; color: var(--err-dot); }
+        .form-feedback:empty { display: none; }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
         }
 
-        .btn-primary:active:not(:disabled) {
-            transform: translateY(1px);
+        .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        .filter-tab {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: #ffffff;
+            color: var(--text-secondary);
+            font: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 11px;
+            border-radius: 999px;
+            cursor: pointer;
         }
 
-        .btn-primary:disabled {
-            opacity: 0.65;
-            cursor: not-allowed;
+        .filter-tab.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
         }
 
-        .form-feedback {
-            margin: -10px 0 0;
-            font-size: 0.82rem;
-            color: var(--err-dot);
-            min-height: 1.1em;
-        }
+        .search-input { height: 34px; width: 200px; font-size: 0.85rem; }
 
-        .form-feedback:empty {
-            display: none;
-        }
-
-        /* Items Section */
         .items-panel {
             background: var(--surface-subtle);
             border: 1px solid var(--border);
@@ -355,15 +236,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            padding: 0 2px;
-        }
-
-        .items-title {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.84rem;
+            font-size: 0.82rem;
             font-weight: 650;
             color: var(--text-secondary);
             text-transform: uppercase;
@@ -372,37 +245,11 @@
 
         .count-badge {
             font-size: 0.75rem;
-            font-weight: 650;
             padding: 2px 8px;
             border-radius: 999px;
             background: var(--accent-soft);
             color: var(--accent);
-            text-transform: none;
-            letter-spacing: 0;
-        }
-
-        .icon-btn {
-            appearance: none;
-            width: 30px;
-            height: 30px;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border);
-            background: #ffffff;
-            color: var(--text-secondary);
-            display: grid;
-            place-items: center;
-            cursor: pointer;
-            transition: background-color 0.15s ease, color 0.15s ease;
-        }
-
-        .icon-btn:hover {
-            background: var(--surface-hover);
-            color: var(--text-primary);
-        }
-
-        .icon-btn svg {
-            width: 15px;
-            height: 15px;
+            margin-left: 6px;
         }
 
         .items-list {
@@ -412,7 +259,7 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
-            max-height: 290px;
+            max-height: 340px;
             overflow-y: auto;
         }
 
@@ -420,90 +267,71 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            padding: 11px 13px;
+            gap: 10px;
+            padding: 10px 12px;
             background: #ffffff;
             border: 1px solid var(--border);
             border-radius: 10px;
-            transition: border-color 0.15s ease, transform 0.15s ease;
         }
 
-        .item-row:hover {
-            border-color: #cbd5e1;
-            transform: translateY(-1px);
-        }
-
-        .item-main {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 0;
-        }
-
-        .item-index {
-            width: 24px;
-            height: 24px;
-            border-radius: 6px;
-            background: var(--accent-soft);
-            color: var(--accent);
-            font-size: 0.75rem;
-            font-weight: 700;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
+        .item-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
 
         .item-name {
-            font-size: 0.94rem;
+            font-size: 0.93rem;
             font-weight: 500;
             color: var(--text-primary);
             overflow-wrap: anywhere;
         }
 
-        .item-meta {
-            font-size: 0.76rem;
+        .item-row[data-status="done"] .item-name {
+            text-decoration: line-through;
             color: var(--text-muted);
-            white-space: nowrap;
+        }
+
+        .priority-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 2px 7px;
+            border-radius: 6px;
             flex-shrink: 0;
         }
 
-        .item-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
+        .priority-high { background: #fee2e2; color: #991b1b; }
+        .priority-medium { background: #fef3c7; color: #92400e; }
+        .priority-low { background: #e0f2fe; color: #075985; }
+
+        .status-select {
+            height: 30px;
+            padding: 0 8px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            font: inherit;
+            font-size: 0.78rem;
+            background: var(--surface-subtle);
+            color: var(--text-primary);
+            cursor: pointer;
         }
+
+        .item-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
         .btn-delete {
             appearance: none;
-            width: 28px;
-            height: 28px;
+            height: 30px;
+            padding: 0 9px;
             border-radius: var(--radius-sm);
             border: 1px solid var(--border);
             background: #ffffff;
-            color: var(--text-muted);
-            display: grid;
-            place-items: center;
+            color: var(--text-secondary);
+            font: inherit;
+            font-size: 0.78rem;
             cursor: pointer;
-            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
 
-        .btn-delete:hover:not(:disabled),
-        .btn-delete:focus-visible:not(:disabled) {
+        .btn-delete:hover:not(:disabled) {
             background: var(--err-bg);
             border-color: var(--err-border);
             color: var(--err-dot);
-            outline: none;
-        }
-
-        .btn-delete:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .btn-delete svg {
-            width: 14px;
-            height: 14px;
         }
 
         .state-placeholder {
@@ -511,65 +339,29 @@
             text-align: center;
             color: var(--text-secondary);
             font-size: 0.9rem;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 8px;
         }
 
-        .spinner {
-            width: 20px;
-            height: 20px;
-            border: 2.5px solid var(--border);
-            border-top-color: var(--accent);
-            border-radius: 50%;
-            animation: spin 0.75s linear infinite;
-        }
-
-        @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        .footer-note {
-            text-align: center;
+        .telemetry-bar {
             margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
             font-size: 0.78rem;
-            color: rgba(255, 255, 255, 0.72);
+            color: rgba(255, 255, 255, 0.82);
         }
 
-        .footer-note code {
+        .telemetry-bar code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            background: rgba(255, 255, 255, 0.12);
-            padding: 2px 6px;
-            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.14);
+            padding: 2px 7px;
+            border-radius: 6px;
             color: #ffffff;
         }
 
-        @media (max-width: 480px) {
-            .card {
-                padding: 18px;
-            }
-
-            .item-form {
-                flex-direction: column;
-            }
-
-            .btn-primary {
-                width: 100%;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-
-            *,
-            *::before,
-            *::after {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }
+        @media (max-width: 560px) {
+            .item-form { grid-template-columns: 1fr; }
+            .search-input { width: 100%; }
         }
     </style>
 </head>
@@ -577,78 +369,62 @@
 <body>
     <main class="shell">
         <header class="app-header">
-            <div class="brand-row">
-                <div class="brand-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <rect x="4" y="8" width="4" height="4" rx="0.5"></rect>
-                        <rect x="9" y="8" width="4" height="4" rx="0.5"></rect>
-                        <rect x="14" y="8" width="4" height="4" rx="0.5"></rect>
-                        <rect x="9" y="3" width="4" height="4" rx="0.5"></rect>
-                        <path d="M2 13.5h17.5c1.5 0 2.5-.8 2.8-2.2-.8-.3-1.6-.2-2.2.2-.3-.9-.1-1.9.5-2.6"></path>
-                        <path d="M2.2 13.5C2.8 17.8 6 20 11 20c5.5 0 9.4-2.5 10.6-6.5"></path>
-                    </svg>
-                </div>
-                <h1>Full-Stack Docker App</h1>
-            </div>
+            <h1>Task & Ops Tracker</h1>
             <div class="stack-pills">
-                <span class="stack-pill">Nginx</span>
-                <span class="stack-pill">Node.js API</span>
+                <span class="stack-pill">Nginx Load Balancer</span>
+                <span class="stack-pill">Scaled Node.js API</span>
+                <span class="stack-pill">Redis Cache & Rate Limit</span>
                 <span class="stack-pill">PostgreSQL</span>
             </div>
         </header>
 
-        <section class="card" aria-label="Items manager">
+        <section class="card" aria-label="Tasks manager">
             <div id="status-banner" class="status-banner" data-state="checking" role="status" aria-live="polite">
                 <div class="status-left">
                     <span class="status-dot" aria-hidden="true"></span>
-                    <span id="status-text" class="status-text">Checking backend connection...</span>
+                    <span id="status-text">Checking backend cluster...</span>
                 </div>
-                <button id="retry-btn" class="btn-ghost" type="button" hidden>Retry</button>
+                <button id="retry-btn" class="btn-ghost" type="button">Refresh</button>
             </div>
 
             <form id="item-form" class="item-form" novalidate>
-                <label for="item-input" class="sr-only">Item name</label>
-                <input id="item-input" class="item-input" type="text" name="name" placeholder="Enter item name"
+                <input id="item-input" class="item-input" type="text" name="name" placeholder="Add a task (max 120 chars)"
                     autocomplete="off" maxlength="120" required />
-                <button id="add-btn" class="btn-primary" type="submit">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-                        stroke-linecap="round" aria-hidden="true">
-                        <path d="M12 5v14M5 12h14"></path>
-                    </svg>
-                    <span>Add Item</span>
-                </button>
+                <select id="priority-select" class="select-input" aria-label="Priority">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                </select>
+                <button id="add-btn" class="btn-primary" type="submit">Add Task</button>
             </form>
             <p id="form-feedback" class="form-feedback" role="alert"></p>
 
+            <div class="toolbar">
+                <div class="filter-tabs" role="tablist" aria-label="Filter by status">
+                    <button class="filter-tab active" data-status="" type="button">All</button>
+                    <button class="filter-tab" data-status="todo" type="button">To Do</button>
+                    <button class="filter-tab" data-status="in_progress" type="button">In Progress</button>
+                    <button class="filter-tab" data-status="done" type="button">Done</button>
+                </div>
+                <input id="search-input" class="search-input" type="search" placeholder="Search tasks..." aria-label="Search tasks" />
+            </div>
+
             <div class="items-panel">
                 <div class="items-header">
-                    <div class="items-title">
-                        <span>Saved Items</span>
-                        <span id="item-count" class="count-badge">0</span>
-                    </div>
-                    <button id="refresh-btn" class="icon-btn" type="button" title="Refresh items"
-                        aria-label="Refresh items">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
-                            <polyline points="21 3 21 9 15 9"></polyline>
-                        </svg>
-                    </button>
+                    <div>Tasks <span id="item-count" class="count-badge">0</span></div>
                 </div>
-
                 <div id="items-container">
-                    <div class="state-placeholder">
-                        <div class="spinner" aria-hidden="true"></div>
-                        <span>Loading items...</span>
-                    </div>
+                    <div class="state-placeholder">Loading tasks...</div>
                 </div>
             </div>
         </section>
 
-        <p class="footer-note">
-            API target: <code id="api-target">detecting...</code>
-        </p>
+        <div class="telemetry-bar">
+            <span>Replica: <code id="tel-instance">-</code></span>
+            <span>Cache: <code id="tel-cache">-</code></span>
+            <span>DB: <code id="tel-db">-</code></span>
+            <span>Redis: <code id="tel-redis">-</code></span>
+        </div>
     </main>
 
     <script>
@@ -658,251 +434,220 @@
             const retryBtn = document.getElementById("retry-btn");
             const itemForm = document.getElementById("item-form");
             const itemInput = document.getElementById("item-input");
+            const prioritySelect = document.getElementById("priority-select");
             const addBtn = document.getElementById("add-btn");
             const formFeedback = document.getElementById("form-feedback");
             const itemsContainer = document.getElementById("items-container");
             const itemCount = document.getElementById("item-count");
-            const refreshBtn = document.getElementById("refresh-btn");
-            const apiTargetEl = document.getElementById("api-target");
+            const searchInput = document.getElementById("search-input");
+            const filterTabs = document.querySelectorAll(".filter-tab");
 
-            const host = window.location.hostname || "localhost";
-            const candidateBases =
-                window.location.protocol === "file:"
-                    ? [`http://localhost:3001`]
-                    : ["", `http://${host}:3001`];
+            const telInstance = document.getElementById("tel-instance");
+            const telCache = document.getElementById("tel-cache");
+            const telDb = document.getElementById("tel-db");
+            const telRedis = document.getElementById("tel-redis");
 
-            const healthPaths = ["/app/health", "/api/health"];
-            let activeBase = candidateBases[0];
+            let currentStatusFilter = "";
+            let currentSearch = "";
+            let searchTimer = null;
 
             function setStatus(state, message) {
                 statusBanner.dataset.state = state;
                 statusText.textContent = message;
-                retryBtn.hidden = state !== "offline";
             }
 
-            function setLoadingState(message) {
-                itemsContainer.replaceChildren();
-                const wrapper = document.createElement("div");
-                wrapper.className = "state-placeholder";
-
-                const spinner = document.createElement("div");
-                spinner.className = "spinner";
-                spinner.setAttribute("aria-hidden", "true");
-
-                const label = document.createElement("span");
-                label.textContent = message;
-
-                wrapper.append(spinner, label);
-                itemsContainer.appendChild(wrapper);
+            function updateTelemetry(res, healthBody) {
+                const inst = res.headers.get("x-instance-id");
+                const cache = res.headers.get("x-cache");
+                if (inst) telInstance.textContent = inst;
+                if (cache) telCache.textContent = cache;
+                if (healthBody) {
+                    if (healthBody.database) telDb.textContent = healthBody.database;
+                    if (healthBody.redis) telRedis.textContent = healthBody.redis;
+                    if (healthBody.instance) telInstance.textContent = healthBody.instance;
+                }
             }
 
-            function setEmptyOrErrorState(message) {
-                itemsContainer.replaceChildren();
-                const wrapper = document.createElement("div");
-                wrapper.className = "state-placeholder";
-                wrapper.textContent = message;
-                itemsContainer.appendChild(wrapper);
+            async function checkHealth() {
+                try {
+                    const res = await fetch("/api/health", { headers: { Accept: "application/json" } });
+                    const body = await res.json();
+                    updateTelemetry(res, body);
+                    if (res.ok) {
+                        setStatus("online", `Connected via Nginx (instance ${body.instance || "unknown"})`);
+                        return true;
+                    }
+                    setStatus("offline", "Backend degraded (database unavailable)");
+                    return false;
+                } catch (_err) {
+                    setStatus("offline", "Cannot reach backend cluster");
+                    return false;
+                }
             }
 
-            function formatItemDate(rawDate) {
-                if (!rawDate) return "";
-                const parsed = new Date(rawDate);
-                if (Number.isNaN(parsed.getTime())) return "";
-                return parsed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-            }
-
-            function renderItems(items) {
-                itemCount.textContent = String(items.length);
-
+            function renderItems(items, total) {
+                itemCount.textContent = String(total);
                 if (!items.length) {
-                    setEmptyOrErrorState("No items yet. Add your first item above.");
+                    itemsContainer.innerHTML = '<div class="state-placeholder">No matching tasks found.</div>';
                     return;
                 }
 
-                const list = document.createElement("ul");
-                list.className = "items-list";
+                const ul = document.createElement("ul");
+                ul.className = "items-list";
 
-                items.forEach((item, index) => {
+                items.forEach((item) => {
                     const li = document.createElement("li");
                     li.className = "item-row";
+                    li.dataset.status = item.status || "todo";
 
                     const main = document.createElement("div");
                     main.className = "item-main";
 
-                    const badge = document.createElement("span");
-                    badge.className = "item-index";
-                    badge.textContent = String(index + 1);
+                    const prio = document.createElement("span");
+                    const p = item.priority || "medium";
+                    prio.className = `priority-badge priority-${p}`;
+                    prio.textContent = p;
 
                     const nameSpan = document.createElement("span");
                     nameSpan.className = "item-name";
-                    const label =
-                        typeof item === "string"
-                            ? item
-                            : item.name ?? item.title ?? item.text ?? JSON.stringify(item);
-                    nameSpan.textContent = label;
+                    nameSpan.textContent = item.name;
 
-                    main.append(badge, nameSpan);
-                    li.appendChild(main);
+                    main.append(prio, nameSpan);
 
                     const actions = document.createElement("div");
                     actions.className = "item-actions";
 
-                    const timeLabel = formatItemDate(item && item.created_at);
-                    if (timeLabel) {
-                        const meta = document.createElement("span");
-                        meta.className = "item-meta";
-                        meta.textContent = timeLabel;
-                        actions.appendChild(meta);
-                    }
+                    const statusSelect = document.createElement("select");
+                    statusSelect.className = "status-select";
+                    statusSelect.setAttribute("aria-label", `Status for ${item.name}`);
+                    [
+                        ["todo", "To Do"],
+                        ["in_progress", "In Progress"],
+                        ["done", "Done"]
+                    ].forEach(([val, label]) => {
+                        const opt = document.createElement("option");
+                        opt.value = val;
+                        opt.textContent = label;
+                        opt.selected = (item.status || "todo") === val;
+                        statusSelect.appendChild(opt);
+                    });
 
-                    if (item && item.id != null) {
-                        const delBtn = document.createElement("button");
-                        delBtn.className = "btn-delete";
-                        delBtn.type = "button";
-                        delBtn.title = "Delete item";
-                        delBtn.setAttribute("aria-label", `Delete ${label}`);
-                        delBtn.innerHTML = `
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="3 6 5 6 21 6"></polyline>
-                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                                <path d="M10 11v6M14 11v6"></path>
-                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-                            </svg>
-                        `;
-                        delBtn.addEventListener("click", () => deleteItem(item.id, delBtn));
-                        actions.appendChild(delBtn);
-                    }
+                    statusSelect.addEventListener("change", async () => {
+                        statusSelect.disabled = true;
+                        try {
+                            const res = await fetch(`/api/items/${item.id}`, {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ status: statusSelect.value })
+                            });
+                            updateTelemetry(res);
+                            if (!res.ok) throw new Error("Update failed");
+                            await loadItems();
+                        } catch (_err) {
+                            formFeedback.textContent = "Failed to update task status.";
+                            statusSelect.disabled = false;
+                        }
+                    });
 
-                    if (actions.childElementCount > 0) {
-                        li.appendChild(actions);
-                    }
+                    const delBtn = document.createElement("button");
+                    delBtn.className = "btn-delete";
+                    delBtn.type = "button";
+                    delBtn.textContent = "Delete";
+                    delBtn.addEventListener("click", async () => {
+                        delBtn.disabled = true;
+                        try {
+                            const res = await fetch(`/api/items/${item.id}`, { method: "DELETE" });
+                            updateTelemetry(res);
+                            if (!res.ok) throw new Error("Delete failed");
+                            await loadItems();
+                        } catch (_err) {
+                            formFeedback.textContent = "Failed to delete task.";
+                            delBtn.disabled = false;
+                        }
+                    });
 
-                    list.appendChild(li);
+                    actions.append(statusSelect, delBtn);
+                    li.append(main, actions);
+                    ul.appendChild(li);
                 });
 
-                itemsContainer.replaceChildren(list);
-            }
-
-            async function detectBackend() {
-                for (const base of candidateBases) {
-                    for (const path of healthPaths) {
-                        try {
-                            const res = await fetch(`${base}${path}`, {
-                                headers: { Accept: "application/json" }
-                            });
-                            const contentType = res.headers.get("content-type") || "";
-                            if (res.ok && !contentType.includes("text/html")) {
-                                activeBase = base;
-                                apiTargetEl.textContent = base || `${window.location.origin} (proxied)`;
-                                return true;
-                            }
-                        } catch (_) {
-                            // Try next candidate
-                        }
-                    }
-                }
-                apiTargetEl.textContent = `${candidateBases[candidateBases.length - 1]}`;
-                return false;
-            }
-
-            async function deleteItem(id, buttonEl) {
-                formFeedback.textContent = "";
-                buttonEl.disabled = true;
-
-                try {
-                    const res = await fetch(`${activeBase}/api/items/${encodeURIComponent(id)}`, {
-                        method: "DELETE"
-                    });
-                    if (!res.ok) {
-                        throw new Error(`HTTP ${res.status}`);
-                    }
-                    await loadItems();
-                } catch (err) {
-                    formFeedback.textContent = "Could not delete item. Check that the backend is running.";
-                    buttonEl.disabled = false;
-                }
+                itemsContainer.replaceChildren(ul);
             }
 
             async function loadItems() {
-                setLoadingState("Loading items...");
+                const params = new URLSearchParams();
+                if (currentStatusFilter) params.set("status", currentStatusFilter);
+                if (currentSearch) params.set("q", currentSearch);
+
                 try {
-                    const res = await fetch(`${activeBase}/api/items`, {
+                    const res = await fetch(`/api/items?${params.toString()}`, {
                         headers: { Accept: "application/json" }
                     });
-                    if (!res.ok) {
-                        throw new Error(`HTTP ${res.status}`);
-                    }
-                    const payload = await res.json();
-                    const items = Array.isArray(payload)
-                        ? payload
-                        : Array.isArray(payload.items)
-                            ? payload.items
-                            : Array.isArray(payload.data)
-                                ? payload.data
-                                : [];
-                    renderItems(items);
-                } catch (err) {
+                    updateTelemetry(res);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    renderItems(data.items || [], data.total ?? (data.items || []).length);
+                } catch (_err) {
                     itemCount.textContent = "0";
-                    setEmptyOrErrorState("Unable to load items from backend.");
+                    itemsContainer.innerHTML = '<div class="state-placeholder">Unable to load tasks.</div>';
                 }
             }
 
             async function initialize() {
-                setStatus("checking", "Checking backend connection...");
-                const healthy = await detectBackend();
-                if (!healthy) {
-                    setStatus("offline", "Cannot connect to backend");
-                    itemCount.textContent = "0";
-                    setEmptyOrErrorState("Waiting for backend connection...");
-                    return;
-                }
-                setStatus("online", "Connected to backend");
-                await loadItems();
+                setStatus("checking", "Checking backend cluster...");
+                const ok = await checkHealth();
+                if (ok) await loadItems();
             }
 
-            itemForm.addEventListener("submit", async (event) => {
-                event.preventDefault();
+            itemForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
                 formFeedback.textContent = "";
-
                 const name = itemInput.value.trim();
                 if (!name) {
-                    formFeedback.textContent = "Please enter an item name.";
+                    formFeedback.textContent = "Please enter a task name.";
                     itemInput.focus();
                     return;
                 }
 
                 addBtn.disabled = true;
-                const originalText = addBtn.querySelector("span").textContent;
-                addBtn.querySelector("span").textContent = "Adding...";
-
                 try {
-                    const res = await fetch(`${activeBase}/api/items`, {
+                    const res = await fetch("/api/items", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ name })
+                        body: JSON.stringify({ name, priority: prioritySelect.value })
                     });
-
+                    updateTelemetry(res);
                     if (!res.ok) {
-                        throw new Error(`Request failed (${res.status})`);
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.error || "Failed to add task");
                     }
-
                     itemInput.value = "";
-                    itemInput.focus();
-                    setStatus("online", "Connected to backend");
                     await loadItems();
                 } catch (err) {
-                    formFeedback.textContent = "Could not save item. Check that the backend is running.";
-                    setStatus("offline", "Cannot connect to backend");
+                    formFeedback.textContent = err.message;
                 } finally {
                     addBtn.disabled = false;
-                    addBtn.querySelector("span").textContent = originalText;
                 }
             });
 
-            retryBtn.addEventListener("click", initialize);
-            refreshBtn.addEventListener("click", initialize);
+            filterTabs.forEach((tab) => {
+                tab.addEventListener("click", () => {
+                    filterTabs.forEach((t) => t.classList.remove("active"));
+                    tab.classList.add("active");
+                    currentStatusFilter = tab.dataset.status || "";
+                    loadItems();
+                });
+            });
 
+            searchInput.addEventListener("input", () => {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => {
+                    currentSearch = searchInput.value.trim();
+                    loadItems();
+                }, 200);
+            });
+
+            retryBtn.addEventListener("click", initialize);
             initialize();
         })();
     </script>
