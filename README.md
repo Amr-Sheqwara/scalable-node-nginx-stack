@@ -118,10 +118,25 @@ curl -i http://localhost/api/health
 ```bash
 cd Backend
 npm ci
+npm run check
 npm test
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `npm test`, `npm audit --omit=dev --audit-level=high`, `docker compose config -q`, and `docker compose build backend` on every push and pull request.
+To run the integration suite against real PostgreSQL and Redis instances:
+
+```bash
+DATABASE_URL="postgresql://ci_user:ci_password@localhost:5432/ci_db" REDIS_URL="redis://localhost:6379" npm run test:integration
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `npm run check`, `npm test`, `npm audit --omit=dev --audit-level=high`, `npm run test:integration` (against `postgres:15-alpine` and `redis:8-alpine` service containers), `docker compose config -q`, and `docker compose build backend` on every push and pull request.
+
+---
+
+## Architectural Trade-Offs
+
+* **HTTP only (no TLS)**: Configured for local Docker Compose; in production, terminate HTTPS in front of Nginx (e.g., Let's Encrypt or a cloud load balancer) and add HSTS.
+* **No authentication**: Kept as a single public board to stay focused on stateless scaling, caching, and container orchestration (session/JWT storage would plug directly into Redis).
+* **DNS round-robin vs. `least_conn`**: Using `resolver 127.0.0.11` with a variable `proxy_pass` enables elastic `--scale backend=N` discovery, at the cost of open-source Nginx's static `upstream` `least_conn` and `keepalive` features.
 
 ---
 
@@ -153,6 +168,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs `npm test`, `npm audit --omit=d
 │   │   ├── db.js
 │   │   └── redis.js
 │   ├── tests/
+│   │   ├── integration.test.js
 │   │   └── items.test.js
 │   ├── .dockerignore
 │   ├── Dockerfile
