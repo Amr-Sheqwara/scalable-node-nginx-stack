@@ -5,7 +5,8 @@
     "scripts": {
         "start": "node server.js",
         "check": "node --check server.js && node --check src/app.js && node --check src/config.js && node --check src/db.js && node --check src/redis.js && node --check src/routes/items.js",
-        "test": "node --test tests/*.test.js"
+        "test": "node --test tests/items.test.js",
+        "test:integration": "node --test tests/integration.test.js"
     },
     "dependencies": {
         "cors": "^2.8.5",
